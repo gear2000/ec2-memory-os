@@ -5,7 +5,7 @@ It has the AWS kernel, systemd, systemd-networkd with DHCP, and the AWS SSM agen
 
 It is built from a Dockerfile, so it exists in three forms:
 
-- an OCI image, `gear2000/ec2-memory-os` on Docker Hub, public. Add a layer on top of it for more behaviour.
+- an OCI image, `config0/ec2-memory-os` on Docker Hub, public. Add a layer on top of it for more behaviour.
 - two boot files, `vmlinuz` and `initrd.img`. `initrd.img` holds the whole root filesystem.
 - `disk.raw`, a 2 GB disk image of Disk 0, ready to become an AMI.
 

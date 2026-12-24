@@ -18,10 +18,10 @@ jobs:
       - name: Install task
         run: sudo snap install task --classic
 
-      - name: Build vmlinuz and initrd.img
+      - name: Build vmlinuz, initrd.img and disk.raw
         run: task build
 
-      - name: Boot the memory OS in QEMU
+      - name: Boot disk.raw in QEMU with and without memory-os.true
         run: task test
 
       - uses: actions/upload-artifact@v4
@@ -34,5 +34,5 @@ jobs:
         env:
           TAG: ${{ github.sha }}
         run: |
-          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u gear2000 --password-stdin
+          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u config0 --password-stdin
           task push

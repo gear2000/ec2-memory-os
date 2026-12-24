@@ -1,7 +1,7 @@
 version: '3'
 
 vars:
-  IMAGE: docker.io/gear2000/ec2-memory-os
+  IMAGE: docker.io/config0/ec2-memory-os
 
 tasks:
   build:
