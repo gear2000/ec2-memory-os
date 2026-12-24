@@ -29,7 +29,7 @@ jobs:
           name: boot-files
           path: out/
 
-      - name: Push the OCI image
+      - name: Push the OCI images
         if: github.ref == 'refs/heads/main'
         env:
           TAG: ${{ github.sha }}

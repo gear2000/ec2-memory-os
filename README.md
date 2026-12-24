@@ -9,6 +9,16 @@ It is built from a Dockerfile, so it exists in three forms:
 - two boot files, `vmlinuz` and `initrd.img`. `initrd.img` holds the whole root filesystem.
 - `disk.raw`, a 2 GB disk image of Disk 0, ready to become an AMI.
 
+An image built on top of it makes its own boot files with `config0/ec2-memory-os:pack`:
+
+```
+FROM docker.io/config0/ec2-memory-os AS os
+RUN ...
+
+FROM docker.io/config0/ec2-memory-os:pack AS packed
+RUN --mount=type=bind,from=os,target=/os pack /os /out
+```
+
 ## Disk 0
 
 Disk 0 has one ext4 partition labelled `BOOT_CTRL` and GRUB for BIOS boot. GRUB reads `grub/grub.cfg` on it:
@@ -30,4 +40,6 @@ task test    # boots out/disk.raw in QEMU, once with memory-os.true and once wit
 ## Not built yet
 
 - The AMI made from `disk.raw`.
-- Writing a target OS from an OCI image, directed by S3.
+
+Writing a target OS from an OCI image, directed by S3, is in
+[ec2-install-boot](https://github.com/gear2000/ec2-install-boot).
