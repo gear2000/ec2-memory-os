@@ -14,7 +14,7 @@ LABEL org.opencontainers.image.source=https://github.com/gear2000/ec2-memory-os
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       linux-image-aws systemd systemd-sysv systemd-resolved udev \
-      iproute2 ca-certificates curl \
+      iproute2 ca-certificates curl sudo \
  && curl -fsSLo /tmp/ssm.deb \
       "https://s3.amazonaws.com/ec2-downloads-windows/SSMAgent/latest/debian_${TARGETARCH}/amazon-ssm-agent.deb" \
  && dpkg -i /tmp/ssm.deb \
