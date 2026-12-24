@@ -1,7 +1,7 @@
 version: '3'
 
 vars:
-  IMAGE: '{{.IMAGE | default "ghcr.io/gear2000/ec2-memory-os"}}'
+  IMAGE: docker.io/gear2000/ec2-memory-os
 
 tasks:
   build:
@@ -16,7 +16,7 @@ tasks:
       - docker run --rm --device /dev/kvm -e QEMU_MEM -v "{{.ROOT_DIR}}/out:/out:ro" ec2-memory-os-test
 
   push:
-    desc: Push the OCI image of the memory OS. Needs a docker login to ghcr.io
+    desc: Push the OCI image of the memory OS. Needs a docker login to Docker Hub
     requires:
       vars: [TAG]
     cmds:
