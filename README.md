@@ -3,30 +3,31 @@
 The memory OS is a small Ubuntu 26.04 that runs entirely from RAM on a Nitro EC2 instance.
 It has the AWS kernel, systemd, systemd-networkd with DHCP, and the AWS SSM agent.
 
-It is built from a Dockerfile, so it exists in two forms:
+It is built from a Dockerfile, so it exists in three forms:
 
 - an OCI image, `gear2000/ec2-memory-os` on Docker Hub, public. Add a layer on top of it for more behaviour.
 - two boot files, `vmlinuz` and `initrd.img`. `initrd.img` holds the whole root filesystem.
+- `disk.raw`, a 2 GB disk image of Disk 0, ready to become an AMI.
+
+## Disk 0
+
+Disk 0 has one ext4 partition labelled `BOOT_CTRL` and GRUB for BIOS boot. GRUB reads `grub/grub.cfg` on it:
+
+- `/memory-os.true` exists: GRUB boots the memory OS from `/memory-os-vmlinuz` and `/memory-os-initrd.img`.
+- `/memory-os.true` is missing: GRUB boots `/target-vmlinuz` and `/target-initrd.img` with `root=LABEL=TARGET_ROOT`.
+
+The image ships with `/memory-os.true`, so a new instance boots the memory OS.
+
+The machine needs 2 GB of RAM: the memory OS is about 425 MB unpacked, and its root filesystem is capped at half of RAM.
 
 ## Build and test
 
 ```
-task build   # writes out/vmlinuz and out/initrd.img
-task test    # boots them in QEMU with no disk
+task build   # writes out/vmlinuz, out/initrd.img and out/disk.raw
+task test    # boots out/disk.raw in QEMU, once with memory-os.true and once without
 ```
-
-## Booting it
-
-Load `vmlinuz` and `initrd.img` with this kernel argument:
-
-```
-kho=off
-```
-
-Without `kho=off` the kernel reserves most of a small machine's RAM and the OS fails to unpack.
-The machine needs 2 GB of RAM: the OS is about 425 MB unpacked, and its root filesystem is capped at half of RAM.
 
 ## Not built yet
 
-- The 2 GB disk with GRUB, and the AMI made from it.
-- Reading S3 to decide what to install.
+- The AMI made from `disk.raw`.
+- Writing a target OS from an OCI image, directed by S3.

@@ -1,37 +1,57 @@
 #!/bin/sh
-# Boots vmlinuz and initrd.img in QEMU with no disk.
-# Passes when systemd reaches multi-user.target and systemd-networkd gets a DHCP address.
-# usage: test/boot.sh [dir with vmlinuz and initrd.img]     QEMU_MEM=<MB of RAM>, default 2048
+# Boots disk.raw in QEMU as the only disk, the way an EC2 instance boots the AMI.
+#   1. With /memory-os.true: GRUB loads the memory OS. It must reach multi-user.target from RAM
+#      and get a DHCP address.
+#   2. Without /memory-os.true and with a target kernel: GRUB must load the target kernel.
+# usage: test/boot.sh [dir with disk.raw]     QEMU_MEM=<MB of RAM>, default 2048
 set -eu
-out=${1:-out}
-log=$(mktemp)
-# kho=off: the Ubuntu 26.04 AWS kernel reserves memory for kexec handover, sized from the
-# initramfs file. That is 1.2 GB of a 2 GB machine, and the OS then fails to unpack into RAM.
-# The root filesystem is a tmpfs capped at half of RAM, so the memory OS needs 2 GB of RAM.
+disk=${1:-out}/disk.raw
 kvm=""
 [ -w /dev/kvm ] && kvm="-enable-kvm -cpu host"
 
-# shellcheck disable=SC2086
-qemu-system-x86_64 $kvm -m "${QEMU_MEM:-2048}" -display none -no-reboot -serial "file:$log" \
-  -kernel "$out/vmlinuz" -initrd "$out/initrd.img" \
-  -append "console=ttyS0 kho=off systemd.journald.forward_to_console=1" \
-  -netdev user,id=n0 -device virtio-net-pci,netdev=n0 &
-qemu=$!
+boot() {  # boot <disk> <log>: start QEMU with the serial console in <log>. Disk writes are discarded.
+  # shellcheck disable=SC2086
+  qemu-system-x86_64 $kvm -m "${QEMU_MEM:-2048}" -display none -no-reboot -snapshot -serial "file:$2" \
+    -drive "file=$1,if=none,id=d0,format=raw" -device nvme,drive=d0,serial=disk0 \
+    -netdev user,id=n0 -device virtio-net-pci,netdev=n0 &
+  qemu=$!
+}
 
-result=1
-for _ in $(seq 300); do
-  if grep -q 'Reached target multi-user.target' "$log" && grep -q 'DHCPv4 address' "$log"; then
-    result=0
-    break
+expect() {  # expect <name> <log> <pattern>...: wait until every pattern is in the log
+  name=$1 log=$2
+  shift 2
+  for _ in $(seq 300); do
+    found=1
+    for p in "$@"; do grep -q -- "$p" "$log" || found=0; done
+    [ "$found" = 1 ] && break
+    grep -q 'Kernel panic' "$log" && break
+    kill -0 "$qemu" 2>/dev/null || break
+    sleep 2
+  done
+  kill "$qemu" 2>/dev/null || true
+  wait "$qemu" 2>/dev/null || true
+  if [ "$found" != 1 ]; then
+    cat "$log"
+    echo "FAIL: $name" >&2
+    exit 1
   fi
-  grep -q 'Kernel panic' "$log" && break
-  kill -0 "$qemu" 2>/dev/null || break
-  sleep 2
-done
-kill "$qemu" 2>/dev/null || true
+  echo "PASS: $name"
+}
 
-if [ "$result" -ne 0 ]; then
-  cat "$log"
-  echo "FAIL: the memory OS did not reach multi-user.target with a DHCP address" >&2
-fi
-exit "$result"
+log=$(mktemp)
+boot "$disk" "$log"
+expect "with memory-os.true, GRUB boots the memory OS from RAM with a DHCP address" "$log" \
+  'BOOT_IMAGE=/memory-os-vmlinuz' 'Reached target multi-user.target' 'DHCPv4 address'
+
+# The same disk as a target OS leaves it: no memory-os.true, and a target kernel in place.
+target=$(mktemp)
+cp --sparse=always "$disk" "$target"
+debugfs -w "$target?offset=1048576" -f - >/dev/null <<CMDS
+rm /memory-os.true
+ln /memory-os-vmlinuz /target-vmlinuz
+ln /memory-os-initrd.img /target-initrd.img
+CMDS
+log=$(mktemp)
+boot "$target" "$log"
+expect "without memory-os.true, GRUB boots the target kernel" "$log" \
+  'BOOT_IMAGE=/target-vmlinuz root=LABEL=TARGET_ROOT'

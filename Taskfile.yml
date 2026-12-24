@@ -5,12 +5,12 @@ vars:
 
 tasks:
   build:
-    desc: Build out/vmlinuz and out/initrd.img, the two files GRUB loads
+    desc: Build out/vmlinuz, out/initrd.img and out/disk.raw
     cmds:
       - docker build --target boot --output type=local,dest=out .
 
   test:
-    desc: Boot out/ in QEMU with no disk. Passes at multi-user.target with a DHCP address
+    desc: Boot out/disk.raw in QEMU, once with memory-os.true and once without
     cmds:
       - docker build -q -f Dockerfile.test -t ec2-memory-os-test .
       - docker run --rm --device /dev/kvm -e QEMU_MEM -v "{{.ROOT_DIR}}/out:/out:ro" ec2-memory-os-test
