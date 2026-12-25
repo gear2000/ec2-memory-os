@@ -9,7 +9,6 @@ os=$1 out=$2
 mkdir -p "$out"
 install -m 644 "$os"/boot/vmlinuz-* "$out/vmlinuz"
 
-# ponytail: every kernel module is packed. Prune /lib/modules when the RAM size matters.
 cd "$os"
 find . -path './boot/*' -prune -o -print | cpio -o -H newc --quiet | zstd -19 -T0 > "$out/initrd.img"
 
@@ -31,3 +30,4 @@ grub-mkimage -O i386-pc -o /core.img -p '(hd0,msdos1)/grub' -c /grub/early.cfg \
 dd if=/usr/lib/grub/i386-pc/boot.img of="$out/disk.raw" bs=446 count=1 conv=notrunc status=none
 dd if=/core.img of="$out/disk.raw" bs=512 seek=1 conv=notrunc status=none
 rm -rf /part.img /core.img /disk0
+ls -l "$out"

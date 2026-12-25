@@ -21,6 +21,17 @@ FROM docker.io/config0/ec2-memory-os:pack AS packed
 RUN --mount=type=bind,from=os,target=/os pack /os /out
 ```
 
+## What it leaves out
+
+At every boot GRUB reads all of `initrd.img` through the BIOS, and the kernel unpacks it into RAM. So `slim.sh` takes out what
+a memory OS on EC2 never uses: the drivers for graphics, video capture, wireless, USB, input devices, sensors and flash chips,
+those for the network cards and SCSI adapters of other vendors, the archive of the kernel headers, CPU microcode, which the
+host loads, and the hardware names of udev. `initrd.img` is then about 130 MB and not 226 MB.
+
+Every package stays, so `apt` works as usual. All modules for NVMe, software RAID, device mapper, iSCSI, filesystems, network
+protocols, ENA and EFA stay too, and the build fails if one that a repair needs is gone. The drivers that are taken out are in
+the Ubuntu package `linux-modules-<kernel version>`.
+
 ## Disk 0
 
 Disk 0 has one ext4 partition labelled `BOOT_CTRL` and GRUB for BIOS boot. It holds the boot files of stage 0 and stage 1,
@@ -49,7 +60,7 @@ boot
 
 `disk.raw` ships with `/stage0.true` and without stage 1, so a new instance boots stage 0.
 
-The machine needs 2 GB of RAM: the memory OS is about 425 MB unpacked, and its root filesystem is capped at half of RAM.
+The machine needs 2 GB of RAM: the memory OS is about 300 MB unpacked, and its root filesystem is capped at half of RAM.
 
 ## Build and test
 
