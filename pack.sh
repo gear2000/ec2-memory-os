@@ -3,7 +3,7 @@
 # usage: pack <rootfs> <out>
 #   <out>/vmlinuz      the kernel in <rootfs>/boot
 #   <out>/initrd.img   the whole of <rootfs>, except /boot
-#   <out>/disk.raw     Disk 0: GRUB, the two files, and the file memory-os.true
+#   <out>/disk.raw     Disk 0: GRUB, the two files as stage 0, and the flag stage0.true. No stage 1.
 set -euo pipefail
 os=$1 out=$2
 mkdir -p "$out"
@@ -17,10 +17,10 @@ find . -path './boot/*' -prune -o -print | cpio -o -H newc --quiet | zstd -19 -T
 # The two ext4 features are left out so that older target kernels can still write to this disk.
 # ponytail: BIOS boot only, which every x86 Nitro instance has. Graviton needs an EFI GRUB added.
 mkdir -p /disk0/grub
-cp "$out/vmlinuz" /disk0/memory-os-vmlinuz
-cp "$out/initrd.img" /disk0/memory-os-initrd.img
+cp "$out/vmlinuz" /disk0/stage0-vmlinuz
+cp "$out/initrd.img" /disk0/stage0-initrd.img
 cp /grub/grub.cfg /disk0/grub/grub.cfg
-touch /disk0/memory-os.true
+touch /disk0/stage0.true
 truncate -s 2047M /part.img
 mkfs.ext4 -q -L BOOT_CTRL -O ^orphan_file,^metadata_csum_seed -d /disk0 /part.img
 truncate -s 2G "$out/disk.raw"

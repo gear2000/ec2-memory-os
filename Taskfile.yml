@@ -10,7 +10,7 @@ tasks:
       - docker build --target boot --output type=local,dest=out .
 
   test:
-    desc: Boot out/disk.raw in QEMU, once with memory-os.true and once without
+    desc: Boot out/disk.raw in QEMU, once with stage0.true and once without it and with stage 1 files
     cmds:
       - docker build -q -f Dockerfile.test -t ec2-memory-os-test .
       - docker run --rm --device /dev/kvm -e QEMU_MEM -v "{{.ROOT_DIR}}/out:/out:ro" ec2-memory-os-test
