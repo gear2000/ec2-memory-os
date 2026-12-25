@@ -25,7 +25,7 @@ RUN --mount=type=bind,from=os,target=/os pack /os /out
 
 Disk 0 has one ext4 partition labelled `BOOT_CTRL` and GRUB for BIOS boot. GRUB reads `grub/grub.cfg` on it:
 
-- `/memory-os.true` exists: GRUB boots the memory OS from `/memory-os-vmlinuz` and `/memory-os-initrd.img`.
+- `/memory-os.true` exists: GRUB boots the memory OS from `/memory-os-vmlinuz` and `/memory-os-initrd.img`, with `selinux=0`. An OS that later runs on this kernel after a switch root keeps this command line, and files unpacked from an OCI image carry no SELinux labels.
 - `/memory-os.true` is missing: GRUB boots `/target-vmlinuz` and `/target-initrd.img` with `root=LABEL=TARGET_ROOT`.
 
 The image ships with `/memory-os.true`, so a new instance boots the memory OS.
