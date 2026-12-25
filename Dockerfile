@@ -3,7 +3,7 @@
 #   --target os    the OCI image. Add a layer on top of it for more behaviour.
 #   --target boot  vmlinuz, initrd.img and disk.raw.
 #                  initrd.img holds the whole root filesystem of "os".
-#                  disk.raw is Disk 0: GRUB, the two files, and the file memory-os.true.
+#                  disk.raw is Disk 0: GRUB, the two files as stage 0, and the flag stage0.true.
 #   --target pack  the image that makes those three files from a root filesystem.
 
 FROM ubuntu:26.04 AS os

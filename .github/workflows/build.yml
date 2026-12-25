@@ -21,7 +21,7 @@ jobs:
       - name: Build vmlinuz, initrd.img and disk.raw
         run: task build
 
-      - name: Boot disk.raw in QEMU with and without memory-os.true
+      - name: Boot disk.raw in QEMU with and without stage0.true
         run: task test
 
       - uses: actions/upload-artifact@v4

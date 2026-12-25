@@ -7,7 +7,7 @@ It is built from a Dockerfile, so it exists in three forms:
 
 - an OCI image, `config0/ec2-memory-os` on Docker Hub, public. Add a layer on top of it for more behaviour.
 - two boot files, `vmlinuz` and `initrd.img`. `initrd.img` holds the whole root filesystem.
-- `disk.raw`, a 2 GB disk image of Disk 0, ready to become an AMI.
+- `disk.raw`, a 2 GB disk image of disk 0 with this OS as stage 0, ready to become an AMI.
 
 The tags `disk` and `<commit>-disk` of `config0/ec2-memory-os` are an image that holds only `vmlinuz`, `initrd.img` and `disk.raw`.
 
@@ -23,12 +23,31 @@ RUN --mount=type=bind,from=os,target=/os pack /os /out
 
 ## Disk 0
 
-Disk 0 has one ext4 partition labelled `BOOT_CTRL` and GRUB for BIOS boot. GRUB reads `grub/grub.cfg` on it:
+Disk 0 has one ext4 partition labelled `BOOT_CTRL` and GRUB for BIOS boot. It holds the boot files of stage 0 and stage 1,
+and GRUB reads `grub/grub.cfg`, which nothing rewrites:
 
-- `/memory-os.true` exists: GRUB boots the memory OS from `/memory-os-vmlinuz` and `/memory-os-initrd.img`, with `selinux=0`. An OS that later runs on this kernel after a switch root keeps this command line, and files unpacked from an OCI image carry no SELinux labels.
-- `/memory-os.true` is missing: GRUB boots `/target-vmlinuz` and `/target-initrd.img` with `root=LABEL=TARGET_ROOT`.
+```
+if [ -e /stage0.true ]; then
+  linux /stage0-vmlinuz console=ttyS0 kho=off selinux=0 systemd.journald.forward_to_console=1
+  initrd /stage0-initrd.img
+else
+  linux /stage1-vmlinuz console=ttyS0 kho=off selinux=0 systemd.journald.forward_to_console=1
+  initrd /stage1-initrd.img
+fi
+boot
+```
 
-The image ships with `/memory-os.true`, so a new instance boots the memory OS.
+- Stage 0 is this memory OS, or an image built on top of it such as
+  [ec2-install-boot](https://github.com/gear2000/ec2-install-boot), which holds the logic.
+- Stage 1 is a small memory OS of the target system, which ec2-install-boot writes to disk 0. It enters
+  stage 2, the OS on the disk labelled `TARGET_ROOT`, by switch root, or creates `/stage0.true` and reboots.
+- `kho=off`: the Ubuntu 26.04 AWS kernel reserves memory for kexec handover, sized from the initrd. That is
+  1.2 GB of a 2 GB machine, and the OS then fails to unpack into RAM. Other kernels pass the unknown
+  argument on to init, which ignores it.
+- `selinux=0`: stage 2 runs on the kernel of stage 1 after the switch root, so it keeps this command line,
+  and files written from an OCI image carry no SELinux labels.
+
+`disk.raw` ships with `/stage0.true` and without stage 1, so a new instance boots stage 0.
 
 The machine needs 2 GB of RAM: the memory OS is about 425 MB unpacked, and its root filesystem is capped at half of RAM.
 
@@ -36,14 +55,14 @@ The machine needs 2 GB of RAM: the memory OS is about 425 MB unpacked, and its r
 
 ```
 task build   # writes out/vmlinuz, out/initrd.img and out/disk.raw
-task test    # boots out/disk.raw in QEMU, once with memory-os.true and once without
+task test    # boots out/disk.raw in QEMU, once with stage0.true, and once without it and with stage 1 files
 ```
 
 ## Not built yet
 
 - The AMI made from `disk.raw`.
 
-Writing a target OS from an OCI image, directed by S3, is in
+Writing stage 1 and stage 2 from OCI images, directed by S3, is in
 [ec2-install-boot](https://github.com/gear2000/ec2-install-boot).
 
 License: Apache License 2.0, see [LICENSE](LICENSE).
