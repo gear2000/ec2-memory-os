@@ -1,7 +1,7 @@
 # ec2-memory-os
 
 The memory OS is a small Ubuntu 26.04 that runs entirely from RAM on a Nitro EC2 instance.
-It has the AWS kernel, systemd, systemd-networkd with DHCP, and the AWS SSM agent.
+It has the AWS kernel, systemd, systemd-networkd with DHCP, the AWS SSM agent, and systemd-timesyncd, which takes the time from the Amazon Time Sync Service at `169.254.169.123`.
 
 It is built from a Dockerfile, so it exists in three forms:
 
@@ -45,3 +45,5 @@ task test    # boots out/disk.raw in QEMU, once with memory-os.true and once wit
 
 Writing a target OS from an OCI image, directed by S3, is in
 [ec2-install-boot](https://github.com/gear2000/ec2-install-boot).
+
+License: Apache License 2.0, see [LICENSE](LICENSE).
