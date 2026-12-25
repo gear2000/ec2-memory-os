@@ -9,6 +9,8 @@ It is built from a Dockerfile, so it exists in three forms:
 - two boot files, `vmlinuz` and `initrd.img`. `initrd.img` holds the whole root filesystem.
 - `disk.raw`, a 2 GB disk image of Disk 0, ready to become an AMI.
 
+The tags `disk` and `<commit>-disk` of `config0/ec2-memory-os` are an image that holds only `vmlinuz`, `initrd.img` and `disk.raw`.
+
 An image built on top of it makes its own boot files with `config0/ec2-memory-os:pack`:
 
 ```
