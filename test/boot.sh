@@ -42,7 +42,7 @@ log=$(mktemp)
 boot "$disk" "$log"
 # QEMU cannot reach 169.254.169.123, so timesyncd says it timed out. On EC2 it says it contacted it.
 expect "with memory-os.true, GRUB boots the memory OS from RAM with a DHCP address and asks 169.254.169.123 for the time" "$log" \
-  'BOOT_IMAGE=/memory-os-vmlinuz' 'Reached target multi-user.target' 'DHCPv4 address' 'systemd-timesyncd.* 169\.254\.169\.123:123'
+  'BOOT_IMAGE=/memory-os-vmlinuz .*selinux=0' 'Reached target multi-user.target' 'DHCPv4 address' 'systemd-timesyncd.* 169\.254\.169\.123:123'
 
 # The same disk as a target OS leaves it: no memory-os.true, and a target kernel in place.
 target=$(mktemp)
