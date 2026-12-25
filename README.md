@@ -58,9 +58,13 @@ task build   # writes out/vmlinuz, out/initrd.img and out/disk.raw
 task test    # boots out/disk.raw in QEMU, once with stage0.true, and once without it and with stage 1 files
 ```
 
-## Not built yet
+## Proven and not proven
 
-- The AMI made from `disk.raw`.
+- Proven on one `t3.small` in ap-northeast-1 on 2026-12-25: the AMI that `task ami` of ec2-install-boot makes
+  from its `disk.raw` (this OS with ec2-install-boot as stage 0, the same GRUB file) boots stage 0 while
+  `/stage0.true` exists and stage 1 when it is gone, with `kho=off` and `selinux=0` on Ubuntu, Rocky 9 and
+  Rocky 10 kernels.
+- Not built: an AMI of this repository's own `disk.raw`.
 
 Writing stage 1 and stage 2 from OCI images, directed by S3, is in
 [ec2-install-boot](https://github.com/gear2000/ec2-install-boot).
