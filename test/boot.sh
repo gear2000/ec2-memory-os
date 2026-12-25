@@ -1,7 +1,7 @@
 #!/bin/sh
 # Boots disk.raw in QEMU as the only disk, the way an EC2 instance boots the AMI.
 #   1. With /memory-os.true: GRUB loads the memory OS. It must reach multi-user.target from RAM
-#      and get a DHCP address.
+#      and get a DHCP address, and systemd-timesyncd must ask 169.254.169.123 for the time.
 #   2. Without /memory-os.true and with a target kernel: GRUB must load the target kernel.
 # usage: test/boot.sh [dir with disk.raw]     QEMU_MEM=<MB of RAM>, default 2048
 set -eu
@@ -40,8 +40,9 @@ expect() {  # expect <name> <log> <pattern>...: wait until every pattern is in t
 
 log=$(mktemp)
 boot "$disk" "$log"
-expect "with memory-os.true, GRUB boots the memory OS from RAM with a DHCP address" "$log" \
-  'BOOT_IMAGE=/memory-os-vmlinuz' 'Reached target multi-user.target' 'DHCPv4 address'
+# QEMU cannot reach 169.254.169.123, so timesyncd says it timed out. On EC2 it says it contacted it.
+expect "with memory-os.true, GRUB boots the memory OS from RAM with a DHCP address and asks 169.254.169.123 for the time" "$log" \
+  'BOOT_IMAGE=/memory-os-vmlinuz' 'Reached target multi-user.target' 'DHCPv4 address' 'systemd-timesyncd.* 169\.254\.169\.123:123'
 
 # The same disk as a target OS leaves it: no memory-os.true, and a target kernel in place.
 target=$(mktemp)
