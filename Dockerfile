@@ -11,14 +11,17 @@ ARG TARGETARCH
 ENV DEBIAN_FRONTEND=noninteractive
 LABEL org.opencontainers.image.source=https://github.com/gear2000/ec2-memory-os
 # linux-image-aws builds an initrd of its own in /boot. GRUB never loads it, so it is removed.
-RUN apt-get update \
+# slim.sh takes out the drivers and the firmware that a memory OS on EC2 never uses.
+RUN --mount=type=bind,source=slim.sh,target=/slim.sh \
+    apt-get update \
  && apt-get install -y --no-install-recommends \
       linux-image-aws systemd systemd-sysv systemd-resolved systemd-timesyncd udev \
       iproute2 ca-certificates curl sudo \
  && curl -fsSLo /tmp/ssm.deb \
       "https://s3.amazonaws.com/ec2-downloads-windows/SSMAgent/latest/debian_${TARGETARCH}/amazon-ssm-agent.deb" \
  && dpkg -i /tmp/ssm.deb \
- && rm -rf /tmp/ssm.deb /var/lib/apt/lists/* /boot/initrd.img*
+ && rm -rf /tmp/ssm.deb /var/lib/apt/lists/* /boot/initrd.img* \
+ && sh /slim.sh
 COPY rootfs/ /
 # The kernel runs /init from the initramfs. An empty machine-id makes each boot generate its own.
 RUN systemctl enable systemd-networkd systemd-resolved systemd-timesyncd amazon-ssm-agent \
