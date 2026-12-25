@@ -60,7 +60,7 @@ boot
 
 `disk.raw` ships with `/stage0.true` and without stage 1, so a new instance boots stage 0.
 
-The machine needs 2 GB of RAM: the memory OS is about 300 MB unpacked, and its root filesystem is capped at half of RAM.
+The machine needs 2 GB of RAM: the memory OS is about 320 MB unpacked, and its root filesystem is capped at half of RAM.
 
 ## Build and test
 
